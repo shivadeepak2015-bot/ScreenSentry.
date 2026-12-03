@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#071426">
+<link rel="manifest" href="manifest.json">
+<title>ScreenSentry</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 25px 15px;
+  min-height: 100vh;
+  font-family: Arial, sans-serif;
+  color: white;
+  background: radial-gradient(circle at top, #17385c, #050b16 75%);
+}
+
+body.red {
+  background: radial-gradient(circle at top, #702020, #160606 75%);
+}
+
+.container {
+  max-width: 550px;
+  margin: 20px auto;
+  padding: 28px;
+  text-align: center;
+  background: #0b192b;
+  border: 2px solid #299cff;
+  border-radius: 22px;
+  box-shadow: 0 0 30px #168bff44;
+}
+
+.red .container {
+  border-color: #ff4545;
+  box-shadow: 0 0 30px #ff222244;
+}
+
+h1 { color: #35aaff; font-size: 34px; }
+.red h1 { color: #ff5555; }
+
+p { color: #c5d8ed; line-height: 1.5; }
+
+.panel {
+  background: #12263d;
+  padding: 20px;
+  border-radius: 14px;
+  margin: 18px 0;
+}
+
+.red .panel { background: #391818; }
+
+button {
+  border: none;
+  border-radius: 10px;
+  padding: 13px 18px;
+  margin: 7px 4px;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+  background: #168cff;
+  color: white;
+}
+
+button:hover { opacity: 0.85; }
+.red button { background: #e63838; }
+
+input {
+  width: 100%;
+  padding: 13px;
+  border-radius: 9px;
+  border: 1px solid #529bdc;
+  margin: 12px 0;
+  font-size: 18px;
+  text-align: center;
+}
+
+.timer {
+  font-size: 48px;
+  font-weight: bold;
+  margin: 20px;
+}
+
+.hidden { display: none; }
+
+.quiz-option {
+  display: block;
+  width: 100%;
+  margin: 9px 0;
+}
+
+#question {
+  font-size: 19px;
+  font-weight: bold;
+}
+
+footer {
+  margin-top: 35px;
+  padding-top: 20px;
+  border-top: 1px solid #41617d;
+  color: #9bb9d5;
+  font-size: 14px;
+}
+
+footer strong {
+  color: #35aaff;
+}
+
+.red footer strong {
+  color: #ff6666;
+}
+
+.small {
+  font-size: 12px;
+  color: #9bb9d5;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+  <h1>🛡️ ScreenSentry</h1>
+  <p>Your Time. Your Focus. Your Control.</p>
+
+  <!-- HOME PAGE -->
+  <section id="home">
+    <h2>Choose Your Mode</h2>
+
+    <div class="panel">
+      <h2 style="color:#35aaff">🔵 Blue Mode</h2>
+      <h3>Focus Zone</h3>
+      <p>General Knowledge Quiz</p>
+      <p>Focus timer and motivation.</p>
+      <button onclick="chooseMode('blue')">
+        ENTER BLUE MODE
+      </button>
+    </div>
+
+    <div class="panel">
+      <h2 style="color:#ff5555">🔴 Red Mode</h2>
+      <h3>Challenge Zone</h3>
+      <p>Maths Quiz</p>
+      <p>Screen limit and maths challenges.</p>
+      <button onclick="chooseMode('red')">
+        ENTER RED MODE
+      </button>
+    </div>
+  </section>
+
+  <!-- BLUE AND RED MODE PAGE -->
+  <section id="modePage" class="hidden">
+
+    <h2 id="modeTitle"></h2>
+    <p id="modeDescription"></p>
+
+    <div class="panel">
+      <h3 id="timerLabel">Set Your Timer</h3>
+
+      <input
+        id="minutes"
+        type="number"
+        min="1"
+        max="1440"
+        value="20"
+        placeholder="Minutes"
+      >
+
+      <button onclick="startTimer()">START TIMER</button>
+      <button onclick="resetTimer()">RESET</button>
+
+      <div class="timer" id="clock">20:00</div>
+      <p id="status">Ready when you are!</p>
+    </div>
+
+    <!-- BLUE MODE FEATURES -->
+    <div id="blueFeatures" class="panel hidden">
+      <h2>🌍 General Knowledge Quiz</h2>
+      <p>Test your knowledge!</p>
+
+      <p id="question"></p>
+      <div id="answers"></div>
+      <p id="result"></p>
+      <p id="score"></p>
+
+      <button onclick="nextQuestion()">NEXT QUESTION</button>
+
+      <hr>
+
+      <h3>💙 Motivation</h3>
+      <p id="motivation">
+        Small steps lead to big achievements!
+      </p>
+
+      <button onclick="newMotivation()">NEW MOTIVATION</button>
+    </div>
+
+    <!-- RED MODE FEATURES -->
+    <div id="redFeatures" class="panel hidden">
+      <h2>🧮 Maths Challenge</h2>
+      <p>Exercise your brain!</p>
+
+      <p id="questionRed"></p>
+      <div id="answersRed"></div>
+      <p id="resultRed"></p>
+      <p id="scoreRed"></p>
+
+      <button onclick="nextMathQuestion()">NEXT QUESTION</button>
+    </div>
+
+    <button onclick="goHome()">← BACK TO HOME</button>
+  </section>
+
+  <footer>
+    Created and Powered by <strong>Himesh</strong> ❤️
+  </footer>
+
+  <p class="small">
+    ScreenSentry helps you manage your screen time.
+    It does not lock your device or monitor other apps.
+  </p>
+
+</div>
+
+<script>
+let currentMode = "blue";
+let timerInterval = null;
+let endTime = 0;
+let running = false;
+let blueScore = 0;
+let mathScore = 0;
+let blueIndex = 0;
+let mathIndex = 0;
+let blueAnswered = false;
+let mathAnswered = false;
+
+const blueQuestions = [
+  {
+    q: "What is the capital of Japan?",
+    a: ["Tokyo", "Seoul", "Beijing", "Bangkok"],
+    c: 0
+  },
+  {
+    q: "Which is the largest ocean?",
+    a: ["Atlantic", "Pacific", "Indian", "Arctic"],
+    c: 1
+  },
+  {
+    q: "Which planet is called the Red Planet?",
+    a: ["Venus", "Mars", "Jupiter", "Saturn"],
+    c: 1
+  },
+  {
+    q: "What is the national bird of India?",
+    a: ["Parrot", "Peacock", "Eagle", "Swan"],
+    c: 1
+  },
+  {
+    q: "How many colours are in a rainbow?",
+    a: ["5", "6", "7", "8"],
+    c: 2
+  },
+  {
+    q: "Which animal is called the Ship of the Desert?",
+    a: ["Horse", "Camel", "Elephant", "Lion"],
+    c: 1
+  },
+  {
+    q: "Which is the fastest land animal?",
+    a: ["Tiger", "Cheetah", "Lion", "Deer"],
+    c: 1
+  },
+  {
+    q: "Which gas do plants absorb?",
+    a: ["Oxygen", "Hydrogen", "Carbon dioxide", "Nitrogen"],
+    c: 2
+  },
+  {
+    q: "Which is the largest continent?",
+    a: ["Africa", "Europe", "Asia", "Australia"],
+    c: 2
+  },
+  {
+    q: "How many days are in a leap year?",
+    a: ["365", "366", "364", "360"],
+    c: 1
+  }
+];
+
+const mathQuestions = [
+  {
+    q: "What is 12 × 8?",
+    a: ["86", "96", "108", "88"],
+    c: 1
+  },
+  {
+    q: "What is 144 ÷ 12?",
+    a: ["10", "11", "12", "14"],
+    c: 2
+  },
+  {
+    q: "What is 25 × 4?",
+    a: ["90", "100", "110", "120"],
+    c: 1
+  },
+  {
+    q: "What is 225 + 175?",
+    a: ["350", "375", "400", "425"],
+    c: 2
+  },
+  {
+    q: "What is 15 squared?",
+    a: ["125", "200", "225", "250"],
+    c: 2
+  },
+  {
+    q: "What is 3/4 of 100?",
+    a: ["25", "50", "75", "80"],
+    c: 2
+  },
+  {
+    q: "What is 999 + 1?",
+    a: ["100", "999", "1000", "1001"],
+    c: 2
+  },
+  {
+    q: "What is 18 × 5?",
+    a: ["80", "85", "90", "95"],
+    c: 2
+  },
+  {
+    q: "What is the square root of 81?",
+    a: ["7", "8", "9", "10"],
+    c: 2
+  },
+  {
+    q: "What is 500 - 275?",
+    a: ["215", "225", "235", "250"],
+    c: 1
+  }
+];
+
+const motivations = [
+  "Stay focused. You can do it!",
+  "Your goals are bigger than distractions!",
+  "One task at a time!",
+  "Concentration creates success!",
+  "Believe in yourself!"
+];
+
+function chooseMode(mode) {
+  currentMode = mode;
+
+  document.body.className = mode;
+
+  document.getElementById("home").classList.add("hidden");
+  document.getElementById("modePage").classList.remove("hidden");
+
+  document.getElementById("blueFeatures")
+    .classList.toggle("hidden", mode !== "blue");
+
+  document.getElementById("redFeatures")
+    .classList.toggle("hidden", mode !== "red");
+
+  document.getElementById("modeTitle").textContent =
+    mode === "blue" ? "🔵 Blue Focus Zone" : "🔴 Red Challenge Zone";
+
+  document.getElementById("modeDescription").textContent =
+    mode === "blue"
+    ? "Focus, learn and improve your knowledge."
+    : "Control your screen time and practise maths.";
+
+  document.getElementById("timerLabel").textContent =
+    mode === "blue" ? "Focus Time (Minutes)" : "Screen Limit (Minutes)";
+
+  resetTimer();
+
+  if (mode === "blue") showBlueQuestion();
+  else showMathQuestion();
+}
+
+function goHome() {
+  resetTimer();
+  document.getElementById("modePage").classList.add("hidden");
+  document.getElementById("home").classList.remove("hidden");
+}
+
+function showTime(seconds) {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+
+  document.getElementById("clock").textContent =
+    String(m).padStart(2, "0") + ":" +
+    String(s).padStart(2, "0");
+}
+
+async function startTimer() {
+  if (running) return;
+
+  const mins = Number(document.getElementById("minutes").value);
+
+  if (!Number.isFinite(mins) || mins < 1 || mins > 1440) {
+    alert("Enter a time between 1 and 1440 minutes.");
+    return;
+  }
+
+  if ("Notification" in window &&
+      Notification.permission === "default") {
+    try {
+      await Notification.requestPermission();
+    } catch (e) {}
+  }
+
+  endTime = Date.now() + mins * 60000;
+  running = true;
+
+  document.getElementById("status").textContent =
+    "Timer running! Stay focused.";
+
+  updateTimer();
+  timerInterval = setInterval(updateTimer, 500);
+}
+
+function updateTimer() {
+  const remaining = Math.max(
+    0,
+    Math.ceil((endTime - Date.now()) / 1000)
+  );
+
+  showTime(remaining);
+
+  if (remaining <= 0) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    running = false;
+    timerFinished();
+  }
+}
+
+function timerFinished() {
+  document.getElementById("status").textContent =
+    "⏰ TIME'S UP! Take a screen break!";
+
+  if ("Notification" in window &&
+      Notification.permission === "granted") {
+    try {
+      new Notification("ScreenSentry", {
+        body: "Your timer is over. Time for a break!"
+      });
+    } catch (e) {}
+  }
+
+  alert("ScreenSentry: Time is up! Take a screen break!");
+}
+
+function resetTimer() {
+  clearInterval(timerInterval);
+  timerInterval = null;
+  running = false;
+
+  const mins = Number(document.getElementById("minutes").value) || 20;
+  showTime(mins * 60);
+
+  document.getElementById("status").textContent =
+    "Ready when you are!";
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && running) {
+    updateTimer();
+  }
+});
+
+function showBlueQuestion() {
+  const q = blueQuestions[blueIndex];
+  blueAnswered = false;
+
+  document.getElementById("question").textContent = q.q;
+  document.getElementById("result").textContent = "";
+  document.getElementById("score").textContent =
+    "Your score: " + blueScore;
+
+  const area = document.getElementById("answers");
+  area.innerHTML = "";
+
+  q.a.forEach((answer, i) => {
+    const btn = document.createElement("button");
+    btn.className = "quiz-option";
+    btn.textContent = answer;
+    btn.onclick = () => checkBlueAnswer(i);
+    area.appendChild(btn);
+  });
+}
+
+function checkBlueAnswer(choice) {
+  if (blueAnswered) return;
+  blueAnswered = true;
+
+  const q = blueQuestions[blueIndex];
+
+  if (choice === q.c) {
+    blueScore++;
+    document.getElementById("result").textContent =
+      "✅ Correct! Excellent work!";
+  } else {
+    document.getElementById("result").textContent =
+      "❌ Not correct! Answer: " + q.a[q.c];
+  }
+
+  document.getElementById("score").textContent =
+    "Your score: " + blueScore;
+
+  document.querySelectorAll("#answers button").forEach(btn => {
+    btn.disabled = true;
+    btn.style.opacity = "0.65";
+  });
+}
+
+function nextQuestion() {
+  blueIndex = (blueIndex + 1) % blueQuestions.length;
+  showBlueQuestion();
+}
+
+function showMathQuestion() {
+  const q = mathQuestions[mathIndex];
+  mathAnswered = false;
+
+  document.getElementById("questionRed").textContent = q.q;
+  document.getElementById("resultRed").textContent = "";
+  document.getElementById("scoreRed").textContent =
+    "Your score: " + mathScore;
+
+  const area = document.getElementById("answersRed");
+  area.innerHTML = "";
+
+  q.a.forEach((answer, i) => {
+    const btn = document.createElement("button");
+    btn.className = "quiz-option";
+    btn.textContent = answer;
+    btn.onclick = () => checkMathAnswer(i);
+    area.appendChild(btn);
+  });
+}
+
+function checkMathAnswer(choice) {
+  if (mathAnswered) return;
+  mathAnswered = true;
+
+  const q = mathQuestions[mathIndex];
+
+  if (choice === q.c) {
+    mathScore++;
+    document.getElementById("resultRed").textContent =
+      "✅ Correct! Brilliant!";
+  } else {
+    document.getElementById("resultRed").textContent =
+      "❌ Try again next time! Answer: " + q.a[q.c];
+  }
+
+  document.getElementById("scoreRed").textContent =
+    "Your score: " + mathScore;
+
+  document.querySelectorAll("#answersRed button").forEach(btn => {
+    btn.disabled = true;
+    btn.style.opacity = "0.65";
+  });
+}
+
+function nextMathQuestion() {
+  mathIndex = (mathIndex + 1) % mathQuestions.length;
+  showMathQuestion();
+}
+
+function newMotivation() {
+  const i = Math.floor(Math.random() * motivations.length);
+
+  document.getElementById("motivation").textContent =
+    motivations[i];
+}
+</script>
+
+</body>
+</html>
